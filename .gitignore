@@ -1,0 +1,2 @@
+# ignore local datasets and model checkpoints
+data/

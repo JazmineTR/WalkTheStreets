@@ -5,6 +5,8 @@ import numpy as np
 import torch
 from transformers import AutoImageProcessor, AutoModelForDepthEstimation
 
+# might need to switch to depth-anything/Depth-Anything-V2-Metric-Outdoor-Small-hf
+# for the purpose of outdoor depth estimation
 MODEL_ID = "depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf"
 MAX_DEPTH_M = 5.0
 
