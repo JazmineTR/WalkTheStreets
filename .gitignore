@@ -1,2 +1,7 @@
 # ignore local datasets and model checkpoints
 data/
+app/node_modules/
+app/android/
+app/ios/
+app/.expo/
+*.mp4
