@@ -7,13 +7,116 @@ The main aspect of navigation issues for visually impaired people is the common 
 
 ## Evaluation Plan and Baselines
 
+The evaluation framework is designed to assess both individual
+computer vision components and the end-to-end navigation system.
+
+Performance will be evaluated using SANPO, PEDESTRIAN, and
+manually annotated campus recordings across different obstacle
+categories and environmental conditions.
+
+### Evaluation Metrics
+
+| Component | Evaluation Metrics |
+|-----------|-------------------|
+| Walkable Region Segmentation | IoU, pixel accuracy, precision, recall, Dice coefficient |
+| Depth Estimation | MAE, RMSE, absolute relative error, bias, valid coverage |
+| Obstacle Detection | Precision, recall, F1-score, mAP@50, mAP@50:95 |
+| Navigation Guidance | Cue accuracy, missed warnings, unsafe guidance rate, confusion matrix |
+| Mobile Performance | Mean latency, 95th-percentile latency |
+
+Obstacle recall and missed warnings are particularly important
+because the system is intended to assist users with identifying
+potential hazards. False walkable classifications and unsafe
+directional recommendations will also be analyzed.
+
+### Planned Baseline Comparisons
+
+- Pretrained versus fine-tuned walkable region segmentation.
+- Ground-plane geometric estimation versus scaled monocular
+  depth estimation.
+- Performance across sunlight, shade, low-light, and other
+  environmental conditions.
+- Performance across individual obstacle categories.
+- Individual vision components versus the integrated navigation
+  pipeline.
+
+All baseline comparisons will use consistent held-out evaluation
+data where applicable.
+
+The initial evaluation pipeline has been validated using synthetic
+predictions and ground-truth annotations. Evaluation using real
+model predictions and campus recordings is forthcoming.
+
 ## Safety Scope and Limitations
 
-This tool is a **supplement to, not a replacement for**, a white cane or guide dog. It only reasons about what the camera sees (no guarantees for drop-offs, stairs down, or overhead hazards). When uncertain, it warns with caution rather than giving a directional recommendation.
+This application is intended as a **supplement to, not a
+replacement for, a white cane or guide dog**.
+
+The system can only reason about information captured within
+the camera's field of view. It cannot guarantee the detection
+of drop-offs, descending stairs, overhead hazards, occluded
+objects, or other environmental risks.
+
+The system is designed to provide cautionary feedback when
+predictions are uncertain rather than issuing potentially
+unsafe directional recommendations.
+
+Evaluation will prioritize missed obstacles, false walkable
+classifications, and unsafe navigation guidance due to their
+potential safety implications.
 
 ## Key Features
 
 ## Tech Stack and Architecture
+
+### Evaluation Infrastructure
+
+The evaluation framework is implemented in Python and operates
+independently of the mobile application, allowing individual
+computer vision components to be evaluated before full system
+integration.
+
+The framework utilizes:
+
+- **NumPy:** Numerical operations and metric calculations.
+- **Pandas:** Aggregation and export of evaluation results.
+- **scikit-learn:** Classification and confusion matrix analysis.
+- **Matplotlib:** Performance visualization and report figures.
+- **pytest:** Unit and integration testing.
+- **pytest-cov:** Test coverage analysis.
+- **uv:** Python dependency and environment management.
+
+### Evaluation Directory Structure
+
+```text
+src/walkthestreets/evaluation/
+├── __init__.py
+├── segmentation_metrics.py
+├── depth_metrics.py
+├── detection_metrics.py
+├── guidance_metrics.py
+├── evaluate.py
+├── report.py
+├── failure_analysis.py
+└── visualize.py
+
+
+tests/
+├── fixtures/
+│   ├── predictions.json
+│   └── ground_truth.json
+├── test_segmentation.py
+├── test_depth.py
+├── test_detection.py
+├── test_guidance.py
+└── test_evaluate.py
+```
+
+The evaluation pipeline matches model predictions with
+ground-truth annotations using sequence and frame identifiers,
+calculates component-specific metrics, aggregates performance
+across obstacle categories and environmental conditions, and
+generates structured results and visualizations.
 
 ## ML Models and Pipelines
 [TODO - Clarify if YOLOv8 is the version to use for the project, or use more updated models that have been released in recent years]
@@ -30,14 +133,214 @@ Two datasets used are the Google Research SANPO dataset and the Pedestrian Detec
 
 2. The second dataset has open-source benchmarking formats that fine-tunes the YOLOv8 layers specifically for tracking moving crowds and crossing pedestrians in dense urban centers.
 
+### Evaluation Data and Annotations
+
+The evaluation framework is intended to support three primary
+sources of test data:
+
+- **SANPO:** Evaluation of walkable region segmentation and
+  depth estimation using available ground-truth annotations.
+- **PEDESTRIAN:** Evaluation of obstacle recognition under
+  varying environmental conditions.
+- **Campus Recordings:** Manually annotated recordings for
+  evaluating obstacle detection, distance estimation, and
+  end-to-end navigation guidance.
+
+Because these datasets provide different annotation types,
+the evaluation framework will be extended to support partially
+annotated data and calculate only the metrics applicable to
+each dataset.
+
+Bounding-box detection metrics will only be calculated for
+datasets containing suitable localization annotations.
+Metric depth evaluation requires ground-truth distances in
+meters and appropriately calibrated depth predictions.
+
+Synthetic prediction and ground-truth fixtures are currently
+included for testing the evaluation pipeline independently
+of the trained models.
+
 ## Getting Started
 git clone <repo-url>
 cd <repo>
 pip install -r requirements.txt
 .... [TODO]
 
+### Prerequisites
+
+- Git
+- Python 3.13 or higher
+- uv
+
+For macOS users, uv can be installed using Homebrew:
+
+```bash
+brew install uv
+```
+
+For other installation methods, refer to the
+[uv documentation](https://docs.astral.sh/uv/getting-started/installation/).
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/JazmineTR/WalkTheStreets.git
+cd WalkTheStreets
+```
+
+Install the project dependencies and initialize the Python
+virtual environment:
+
+```bash
+uv sync
+```
+
+Verify the Python environment:
+
+```bash
+uv run python --version
+```
+
+The project's Python dependencies are defined in
+`pyproject.toml` and managed through `uv.lock` to ensure
+consistent development environments.
+
 # Testing and Performance
-[TODO]
+
+### Automated Testing
+
+The project includes a modular evaluation framework with unit
+and integration tests for:
+
+- Walkable region segmentation.
+- Depth estimation and invalid depth handling.
+- Bounding-box intersection over union.
+- Obstacle detection and average precision.
+- Navigation guidance and missed warning analysis.
+- End-to-end evaluation pipeline execution.
+- Prediction and ground-truth frame alignment.
+
+Tests utilize synthetic data with known expected results to
+verify metric correctness independently of the trained models.
+
+To run all tests:
+
+```bash
+uv run pytest -v
+```
+
+To generate a test coverage report:
+
+```bash
+uv run pytest \
+  --cov=walkthestreets.evaluation \
+  --cov-report=term-missing \
+  --cov-report=html
+```
+
+The HTML coverage report is generated in `htmlcov/`.
+
+### Running the Evaluation Pipeline
+
+The evaluation pipeline accepts prediction and ground-truth
+JSON files containing corresponding sequence and frame IDs.
+
+To run the pipeline using the provided synthetic fixtures:
+
+```bash
+uv run python -m walkthestreets.evaluation.evaluate \
+  --predictions tests/fixtures/predictions.json \
+  --ground-truth tests/fixtures/ground_truth.json \
+  --output results/mock
+```
+
+The current input format expects the following information
+for each frame:
+
+| Field | Description |
+|-------|-------------|
+| `sequence_id` | Unique recording or video sequence identifier |
+| `frame_id` | Frame identifier within the sequence |
+| `mask` | Binary walkable region segmentation mask |
+| `depth_m` | Corresponding metric depth values in meters |
+| `obstacles` | Object classes and bounding boxes |
+| `cue` | Navigation guidance instruction |
+
+Additional metadata includes:
+
+- Detection confidence scores in prediction records.
+- Environmental conditions in ground-truth records.
+- Pipeline latency in prediction records.
+- Optional acceptable movement cues in ground-truth records.
+
+Bounding boxes use the `[x1, y1, x2, y2]` coordinate format.
+Binary segmentation masks use `1` for walkable regions and
+`0` for non-walkable regions.
+
+Example input files are available in `tests/fixtures/`.
+
+### Evaluation Outputs
+
+The evaluation pipeline generates the following files:
+
+| Output | Description |
+|--------|-------------|
+| `frame_metrics.csv` | Detailed metrics for individual frames |
+| `obstacle_metrics.csv` | Aggregated performance by obstacle category |
+| `condition_metrics.csv` | Aggregated performance by environmental condition |
+| `evaluation_summary.json` | Overall performance metrics and confusion matrix |
+
+These outputs support both quantitative performance analysis
+and investigation of individual failure cases.
+
+### Generating Visualizations
+
+After running the evaluation pipeline, generate performance
+figures using:
+
+```bash
+uv run python -m walkthestreets.evaluation.visualize \
+  --results results/mock
+```
+
+The generated figures are saved in `results/mock/figures/`.
+
+### Automated Evaluation Reports
+
+A human-readable Markdown report containing evaluation
+metrics, tables, and figures can be generated using:
+
+```bash
+uv run python -m walkthestreets.evaluation.report \
+  --results results/mock
+```
+
+The generated report is saved to `results/mock/report.md`.
+
+### Failure-Case Analysis
+
+To identify specific frames containing evaluation failures,
+run:
+
+```bash
+uv run python -m walkthestreets.evaluation.failure_analysis \
+  --results results/mock
+```
+
+The failure analysis framework identifies frames containing:
+
+- Missed obstacles.
+- False-positive obstacle detections.
+- Missed navigation warnings.
+- Incorrect navigation guidance.
+- Low segmentation IoU.
+- High depth estimation errors.
+
+Failure cases are exported as CSV files to
+`results/mock/failures/`, allowing individual predictions
+to be investigated using their corresponding frame IDs.
 
 ## References
 - RANSAC, YOLOv8 (add links)
