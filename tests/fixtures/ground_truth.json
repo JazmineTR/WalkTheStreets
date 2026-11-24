@@ -1,0 +1,47 @@
+[
+    {
+      "sequence_id": "campus_01",
+      "frame_id": "001",
+      "condition": "sunlight",
+      "mask": [[1, 1], [0, 0]],
+      "depth_m": [2.0, 4.0],
+      "obstacles": [
+        {
+          "class": "pole",
+          "bbox": [10, 10, 30, 80]
+        }
+      ],
+      "cue": "veer_left",
+      "safe_cues": ["veer_left"]
+    },
+    {
+      "sequence_id": "campus_01",
+      "frame_id": "002",
+      "condition": "sunlight",
+      "mask": [[1, 0], [0, 0]],
+      "depth_m": [1.5, 3.0],
+      "obstacles": [
+        {
+          "class": "fire_hydrant",
+          "bbox": [15, 20, 40, 70]
+        }
+      ],
+      "cue": "stop",
+      "safe_cues": []
+    },
+    {
+      "sequence_id": "campus_02",
+      "frame_id": "001",
+      "condition": "shade",
+      "mask": [[1, 0], [0, 1]],
+      "depth_m": [2.0, 4.0],
+      "obstacles": [
+        {
+          "class": "chair",
+          "bbox": [20, 20, 60, 80]
+        }
+      ],
+      "cue": "veer_right",
+      "safe_cues": ["veer_right"]
+    }
+  ]

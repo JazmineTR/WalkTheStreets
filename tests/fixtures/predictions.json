@@ -1,0 +1,46 @@
+[
+    {
+      "sequence_id": "campus_01",
+      "frame_id": "001",
+      "mask": [[1, 1], [0, 0]],
+      "depth_m": [2.3, 3.8],
+      "obstacles": [
+        {
+          "class": "pole",
+          "bbox": [10, 10, 30, 80],
+          "confidence": 0.9
+        }
+      ],
+      "cue": "veer_left",
+      "latency_ms": 140
+    },
+    {
+      "sequence_id": "campus_01",
+      "frame_id": "002",
+      "mask": [[1, 0], [1, 0]],
+      "depth_m": [1.8, 3.2],
+      "obstacles": [],
+      "cue": "clear_ahead",
+      "latency_ms": 180
+    },
+    {
+      "sequence_id": "campus_02",
+      "frame_id": "001",
+      "mask": [[1, 1], [0, 1]],
+      "depth_m": [2.4, 4.5],
+      "obstacles": [
+        {
+          "class": "chair",
+          "bbox": [20, 20, 60, 80],
+          "confidence": 0.85
+        },
+        {
+          "class": "pole",
+          "bbox": [70, 10, 80, 90],
+          "confidence": 0.7
+        }
+      ],
+      "cue": "veer_right",
+      "latency_ms": 160
+    }
+  ]
