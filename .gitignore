@@ -5,3 +5,9 @@ app/android/
 app/ios/
 app/.expo/
 *.mp4
+results/
+.coverage
+htmlcov/
+.pytest_cache/
+.venv/
+*.pyc
