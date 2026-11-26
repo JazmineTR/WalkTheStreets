@@ -11,7 +11,7 @@ export default function App() {
   const { hasPermission, requestPermission } = useCameraPermission();
   const device = useCameraDevice("back");
 
-  const yolo = useTensorflowModel(require("../../assets/models/yolov8n.tflite"), []);
+  const yolo = useTensorflowModel(require("../../assets/models/yolo26n.tflite"), []);
 
   // Ask for camera permission once when the screen opens
   useEffect(() => {

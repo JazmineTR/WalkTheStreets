@@ -119,9 +119,8 @@ across obstacle categories and environmental conditions, and
 generates structured results and visualizations.
 
 ## ML Models and Pipelines
-[TODO - Clarify if YOLOv8 is the version to use for the project, or use more updated models that have been released in recent years]
 
-1. Object and Hazard Detection will utilize YOLOv8  for object tracking and classification. This is a lightweight model so it is helpful for it's responsiveness on a mobile device.
+1. Object and Hazard Detection will utilize YOLO26n (most recent model) for object tracking and classification. This is a lightweight model so it is helpful for it's responsiveness on a mobile device.
 
 2. Ground Plane Estimation will be done using RANSAC to parse the camera depth maps or point fields that are applicable. This helps to then map clear walking trails for a user.
 
