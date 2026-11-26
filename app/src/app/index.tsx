@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Button, StyleSheet, Text, View } from "react-native";
+import { useTensorflowModel } from "react-native-fast-tflite";
 import {
   Camera,
   useCameraDevice,
@@ -10,10 +11,23 @@ export default function App() {
   const { hasPermission, requestPermission } = useCameraPermission();
   const device = useCameraDevice("back");
 
+  const yolo = useTensorflowModel(require("../../assets/models/yolov8n.tflite"), []);
+
   // Ask for camera permission once when the screen opens
   useEffect(() => {
     if (!hasPermission) requestPermission();
   }, [hasPermission]);
+
+ useEffect(() => {
+    console.log("YOLO state:", yolo.state);
+    if (yolo.state === "loaded") {
+      console.log("inputs:", JSON.stringify(yolo.model.inputs));
+      console.log("outputs:", JSON.stringify(yolo.model.outputs));
+    }
+    if (yolo.state === "error") {
+      console.log("YOLO error:", yolo.error);
+    }
+  }, [yolo.state]);
 
   if (!hasPermission) {
     return (
