@@ -69,6 +69,39 @@ potential safety implications.
 
 ## Tech Stack and Architecture
 
+### Mobile App Infrastracture
+
+For the mobile app, we used **Expo** as it is compatible for both iOS and Android which makes it accessible to anyone who is visually impaired. Expo in a dev client (`expo-dev-client`) was used rather than Expo Go because of Expo Go's limitations with Camera and native modules that aren't included.
+
+Specifics regarding the app:
+- **React Native + TypeScript:** UI and application logic.
+- **Expo Router:** File-based navigation.
+- **React Native Vision Camera:** Camera access and real-time
+  frame processors.
+- **vision-camera-resize-plugin:** Resizes and converts camera
+  frames to the model's input format.
+- **react-native-fast-tflite:** Runs TensorFlow Lite models
+  on-device, so no network connection is required.
+- **YOLO26n (TFLite):** Lightweight obstacle and hazard detection.
+- **Expo Speech:** Text-to-speech for spoken navigation cues.
+- **Expo Sensors:** Device orientation data to support ground-plane
+  estimation.
+
+#### System Architecture
+```text
+Camera Frame
+    ↓
+Frame Processor (resize / normalize)
+    ↓
+Obstacle Detection (YOLO26n)      Depth / Ground-Plane Estimation
+    ↓                                     ↓
+          Walkable Region + Hazard Reasoning
+                       ↓
+              Guidance Logic (left / right / stop)
+                       ↓
+              Spoken Cue (Expo Speech)
+```
+
 ### Evaluation Infrastructure
 
 The evaluation framework is implemented in Python and operates
@@ -120,6 +153,8 @@ generates structured results and visualizations.
 
 ## ML Models and Pipelines
 
+The ML models will have to be converted to TensorFlowLite (TFlite) because the format allows models to run locally on devices.
+
 1. Object and Hazard Detection will utilize YOLO26n (most recent model) for object tracking and classification. This is a lightweight model so it is helpful for it's responsiveness on a mobile device.
 
 2. Ground Plane Estimation will be done using RANSAC to parse the camera depth maps or point fields that are applicable. This helps to then map clear walking trails for a user.
@@ -170,6 +205,11 @@ pip install -r requirements.txt
 - Git
 - Python 3.13 or higher
 - uv
+- Node.js
+- Android Studio with the SDK for Android Using
+- XCode on a Mac for iOS Using
+- Physical device for testing/using
+
 
 For macOS users, uv can be installed using Homebrew:
 
@@ -205,6 +245,14 @@ uv run python --version
 The project's Python dependencies are defined in
 `pyproject.toml` and managed through `uv.lock` to ensure
 consistent development environments.
+
+### Running the app on physical device
+
+```powershell
+cd app
+npm install
+npx expo run:android # or npx expo run:ios
+```
 
 # Testing and Performance
 
