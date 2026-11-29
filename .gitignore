@@ -11,3 +11,27 @@ htmlcov/
 .pytest_cache/
 .venv/
 *.pyc
+
+# Model conversion environment
+.venv-convert/
+
+# Intermediate model files
+model_conversion/*.onnx
+model_conversion/*.onnx.data
+
+# Model conversion environment
+.venv-convert/
+
+# Intermediate ONNX models
+model_conversion/*.onnx
+model_conversion/*.onnx.data
+
+# Intermediate TFLite conversions
+model_conversion/depth_tflite/
+model_conversion/depth_tflite_tf/
+model_conversion/depth_tflite_280/
+model_conversion/segformer_tflite/
+
+# Python cache files
+__pycache__/
+*.pyc
