@@ -8,7 +8,8 @@
     "scheme": "walkthestreets",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.jazminetr.walkthestreets"
     },
     "android": {
       "adaptiveIcon": {
@@ -34,12 +35,18 @@
           "imageWidth": 76
         }
       ],
-      "react-native-fast-tflite",
-      "react-native-vision-camera"
+      [
+        "react-native-fast-tflite",
+        { "enableAndroidGpuLibraries": true, "enableCoreMLDelegate": true }
+      ],
+      [
+        "react-native-vision-camera",
+        { "cameraPermissionText": "WalkTheStreets uses the camera to detect obstacles and walkable paths." }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": false
     }
   }
 }
