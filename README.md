@@ -246,12 +246,173 @@ The project's Python dependencies are defined in
 `pyproject.toml` and managed through `uv.lock` to ensure
 consistent development environments.
 
-### Running the app on physical device
+### Running the App on Physical Device
 
-```powershell
+WalkTheStreets requires an Expo development build rather than
+Expo Go because it uses native camera and machine learning modules.
+
+Navigate to the mobile application directory and install the
+required dependencies:
+
+```bash
 cd app
 npm install
-npx expo run:android # or npx expo run:ios
+```
+
+#### Android Setup
+
+Ensure Android Studio and the required Android SDK are installed.
+Enable Developer Options and USB Debugging on the Android device.
+
+Connect the device to the computer and run:
+
+```bash
+npx expo run:android
+```
+
+OR
+
+```bash
+npx expo run:android --device
+```
+
+#### iOS Setup (macOS)
+
+A Mac with Xcode installed is required to build and install
+the application on a physical iPhone.
+
+##### 1. Configure Xcode
+
+Install Xcode from the Mac App Store and open it to complete
+the initial setup.
+
+Verify the Xcode installation:
+
+```bash
+xcodebuild -version
+xcode-select -p
+```
+
+If the active developer directory points to Command Line Tools
+instead of Xcode, run:
+
+```bash
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+```
+
+##### 2. Configure the Physical Device
+
+- Connect the iPhone to the Mac using a USB cable that supports
+  data transfer.
+- Unlock the iPhone and trust the connected computer if prompted.
+- Enable Developer Mode under
+  **Settings > Privacy & Security > Developer Mode**.
+- Restart the iPhone if prompted.
+- Open Xcode and add an Apple Account under
+  **Xcode > Settings > Accounts**.
+
+Verify that the device is recognized:
+
+```bash
+xcrun devicectl list devices
+```
+
+##### 3. Configure Code Signing
+
+Generate the native iOS project if it does not already exist:
+
+```bash
+npx expo prebuild --platform ios
+```
+
+Open the generated Xcode workspace:
+
+```bash
+open ios/*.xcworkspace
+```
+
+Select the application target and navigate to
+**Signing & Capabilities**.
+
+- Enable **Automatically manage signing**.
+- Select the appropriate Apple Development Team.
+  A Personal Team can be used for local development.
+- Resolve any signing or provisioning profile errors before building.
+
+If the existing bundle identifier is unavailable to your
+development team, a unique development bundle identifier
+may be required.
+
+##### 4. Build and Install the Application
+
+From the `app/` directory, run:
+
+```bash
+npx expo run:ios --device
+```
+
+Select the connected iPhone when prompted.
+
+The initial native build may take several minutes.
+
+If macOS requests access to the Apple Development certificate
+through Keychain, enter the login keychain password
+(typically the Mac login password) and select **Always Allow**
+to authorize code signing.
+
+##### 5. Trust the Development Certificate
+
+If the application installs successfully but cannot be launched
+due to an untrusted developer certificate:
+
+1. Open **Settings > General > VPN & Device Management**
+   on the iPhone.
+2. Select the development profile under **Developer App**.
+3. Trust the developer certificate.
+4. Restart the device if prompted.
+
+Open WalkTheStreets after completing these steps.
+
+#### Wireless Development
+
+After the initial development build has been installed,
+the iPhone does not need to remain connected to the Mac
+through USB.
+
+Ensure that the computer and mobile device are connected
+to the same Wi-Fi network.
+
+Start the Metro development server:
+
+```bash
+npx expo start --dev-client
+```
+
+Open the installed WalkTheStreets application or scan the
+QR code displayed in the terminal.
+
+JavaScript and TypeScript changes can generally be tested
+through Fast Refresh without rebuilding the native application.
+
+A new native build is required when modifying native
+dependencies, permissions, or native application configurations.
+
+The Metro development server must remain running when
+using this development workflow. A standalone build is
+required to use the application independently of the
+development server.
+
+#### Troubleshooting
+
+| Issue | Recommended Solution |
+|-------|----------------------|
+| Xcode is not detected | Verify the installation and active developer directory. |
+| iPhone is not detected | Check the USB connection, unlock the device, and trust the computer. |
+| Repeated Keychain prompts | Enter the login keychain password and authorize code signing. |
+| Application installs but fails to launch | Verify Developer Mode, certificate trust, and Xcode signing settings. |
+| Development server cannot be reached | Verify that both devices are connected to the same network and Metro is running. |
+| Camera frames are dropped | Model inference may be slower than the camera frame rate. Monitor inference latency and processing frequency. |
+| Expo Go cannot launch the application | Use the installed Expo development build instead. |
 ```
 
 # Testing and Performance
