@@ -37,12 +37,19 @@
       ],
       [
         "react-native-fast-tflite",
-        { "enableAndroidGpuLibraries": true, "enableCoreMLDelegate": true }
+        {
+          "enableAndroidGpuLibraries": true,
+          "enableCoreMLDelegate": true
+        }
       ],
       [
         "react-native-vision-camera",
-        { "cameraPermissionText": "WalkTheStreets uses the camera to detect obstacles and walkable paths." }
-      ]
+        {
+          "cameraPermissionText": "WalkTheStreets uses the camera to detect obstacles and walkable paths."
+        }
+      ],
+      "expo-sharing",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
