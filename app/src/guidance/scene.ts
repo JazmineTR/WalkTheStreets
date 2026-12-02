@@ -1,9 +1,12 @@
 // Combines YOLO boxes, the depth grid, and the segmentation grid into per-column summaries.
 // Runs on the normal JS thread, so normal functions are fine here.
+//
+// UPDATED for test mode: analyzeScene takes an optional camera height, and
+// obstacleDistance() is exported so test mode can log a distance for every box.
 
 import { GRID, WALKABLE_CLASSES, SEG_OBSTACLE_CLASSES } from "../vision/sceneConfig";
 import { Box } from "../vision/coco";
-import { groundDistance } from "./geometry";
+import { groundDistance, CAMERA_HEIGHT_M } from "./geometry";
 
 export type Col = "left" | "center" | "right";
 export const COLS: Col[] = ["left", "center", "right"];
@@ -31,18 +34,29 @@ function boxDepth(b: Box, depth: number[]): number | null {
   return vals[Math.floor(vals.length / 2)];
 }
 
+// Distance to one detected obstacle: depth model if available, otherwise ground-plane geometry
+export function obstacleDistance(
+  b: Box,
+  tiltRad: number,
+  depth: number[] | null,
+  cameraHeightM = CAMERA_HEIGHT_M
+): number {
+  return (depth && boxDepth(b, depth)) ?? groundDistance(b.y2, tiltRad, cameraHeightM);
+}
+
 export function analyzeScene(
   boxes: Box[],
   tiltRad: number,
   depth: number[] | null,   // latest depth grid (meters), or null if not available
-  classes: number[] | null  // latest segmentation grid (class IDs), or null
+  classes: number[] | null, // latest segmentation grid (class IDs), or null
+  cameraHeightM = CAMERA_HEIGHT_M
 ): Scene {
   const near: Record<Col, number> = { left: Infinity, center: Infinity, right: Infinity };
   const walk: Record<Col, number> = { left: 1, center: 1, right: 1 }; // assume walkable without SegFormer
 
-  // 1. YOLO obstacles: depth-model distance if available, otherwise ground-plane distance
+  // 1. YOLO obstacles
   for (const b of boxes) {
-    const d = (depth && boxDepth(b, depth)) ?? groundDistance(b.y2, tiltRad);
+    const d = obstacleDistance(b, tiltRad, depth, cameraHeightM);
     const col = colOf((b.x1 + b.x2) / 2);
     near[col] = Math.min(near[col], d);
   }
