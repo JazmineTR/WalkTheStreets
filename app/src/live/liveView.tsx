@@ -1,9 +1,8 @@
 // The camera screen: connects the vision pipeline (camera thread) to guidance + speech (JS thread).
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useCallback, useRef, useState } from "react";
 import { Button, StyleSheet, Text, View } from "react-native";
 import { Camera, useCameraDevice, useCameraPermission } from "react-native-vision-camera";
-import { Worklets } from "react-native-worklets-core";
 import * as Speech from "expo-speech";
 
 import { Box } from "../vision/coco";
@@ -29,35 +28,52 @@ export default function LiveView() {
   }, [hasPermission]);
 
   // ---- Callbacks the camera thread calls (they run on the JS thread) ----
-  const onDepth = useMemo(
-    () => Worklets.createRunOnJS((g: number[]) => { depthGridRef.current = g; }),
-    []
-  );
-  const onSeg = useMemo(
-    () => Worklets.createRunOnJS((g: number[]) => { classGridRef.current = g; }),
-    []
-  );
-  const onBoxes = useMemo(
-    () =>
-      Worklets.createRunOnJS((boxes: Box[]) => {
-        const scene = analyzeScene(boxes, tilt.current, depthGridRef.current, classGridRef.current);
-        console.log(
-          "boxes:", boxes.map((b) => `${((b.x1 + b.x2) / 2).toFixed(2)},${((b.y1 + b.y2) / 2).toFixed(2)}`).join(" "),
-          "| near:", Object.values(scene.near).map((v) => (isFinite(v) ? v.toFixed(1) : "-")).join("/"),
-          "| walk:", Object.values(scene.walk).map((v) => v.toFixed(2)).join("/")
-        );
-        const raw = decideCue(scene);
-        const { stable, speak } = smoother.current.update(raw, Date.now());
-        setCue(stable);
-        if (speak) {
-          Speech.stop();
-          Speech.speak(speak);
-        }
-      }),
-    []
-  );
+  const onDepth = useCallback((g: number[]) => {
+    depthGridRef.current = g;
+  }, []);
+  
+  const onSeg = useCallback((g: number[]) => {
+    classGridRef.current = g;
+  }, []);
+  
+  const onBoxes = useCallback((boxes: Box[]) => {
+    const scene = analyzeScene(
+      boxes,
+      tilt.current,
+      depthGridRef.current,
+      classGridRef.current
+    );
+  
+    console.log(
+      "boxes:",
+      boxes.map((b) =>
+        `${((b.x1 + b.x2) / 2).toFixed(2)},${((b.y1 + b.y2) / 2).toFixed(2)}`
+      ).join(" "),
+      "| near:",
+      Object.values(scene.near)
+        .map((v) => (isFinite(v) ? v.toFixed(1) : "-"))
+        .join("/"),
+      "| walk:",
+      Object.values(scene.walk)
+        .map((v) => v.toFixed(2))
+        .join("/")
+    );
+  
+    const raw = decideCue(scene);
+    const { stable, speak } = smoother.current.update(
+      raw,
+      Date.now()
+    );
+  
+    setCue(stable);
+  
+    if (speak) {
+      Speech.stop();
+      Speech.speak(speak);
+    }
+  }, [tilt]);
 
-  const { frameProcessor, modelStates } = useVisionPipeline({ onBoxes, onDepth, onSeg });
+  const { frameOutput, modelStates } = useVisionPipeline({ onBoxes, onDepth, onSeg });
 
   useEffect(() => {
     console.log("models:", JSON.stringify(modelStates));
@@ -86,7 +102,7 @@ export default function LiveView() {
         style={StyleSheet.absoluteFill}
         device={device}
         isActive={true}
-        frameProcessor={frameProcessor}
+        outputs={[frameOutput]}
       />
       <Text style={styles.cue}>{cue}</Text>
     </View>

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { Button, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTensorflowModel } from "react-native-fast-tflite";
+import { Platform } from "react-native";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 
@@ -22,9 +23,10 @@ const TEST_USE_SEGMENTATION = true;
 const FRAME_INTERVAL_MS = 1000;
 
 export default function TestRunner() {
-  const yoloM = useTensorflowModel(require("../../assets/models/yolo26n.tflite"));
-  const segM = useTensorflowModel(require("../../assets/models/segformer_float32.tflite"), "android-gpu");
-  //const depthM = useTensorflowModel(require("../../assets/models/depth_anything_280_float32.tflite"));
+  const yoloM = useTensorflowModel(require("../../assets/models/yolo26n.tflite"), []);
+  const segM = useTensorflowModel(require("../../assets/models/segformer_float32.tflite"), 
+                                  Platform.OS === "android" ? ["android-gpu"] : []);
+  //const depthM = useTensorflowModel(require("../../assets/models/depth_anything_280_float32.tflite"), []);
 
   const [status, setStatus] = useState("Ready");
   const [running, setRunning] = useState(false);
