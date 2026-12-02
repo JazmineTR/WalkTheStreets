@@ -375,32 +375,31 @@ Open WalkTheStreets after completing these steps.
 
 #### Wireless Development
 
-After the initial development build has been installed,
-the iPhone does not need to remain connected to the Mac
-through USB.
+After the initial development build has been installed on the
+iPhone, the device can be disconnected from the Mac.
 
-Ensure that the computer and mobile device are connected
-to the same Wi-Fi network.
+The `npx expo run:ios --device` command automatically starts
+the Metro development server after building and installing
+the application.
 
-Start the Metro development server:
+Ensure that the Mac and iPhone remain connected to the same
+Wi-Fi network to continue testing wirelessly.
+
+If the development server has been stopped, restart it from
+the `app/` directory:
 
 ```bash
-npx expo start --dev-client
+npx expo start
 ```
 
 Open the installed WalkTheStreets application or scan the
 QR code displayed in the terminal.
 
-JavaScript and TypeScript changes can generally be tested
-through Fast Refresh without rebuilding the native application.
+JavaScript and TypeScript changes can be tested through
+Fast Refresh without rebuilding the native application.
 
-A new native build is required when modifying native
+Rebuilding is generally only necessary when modifying native
 dependencies, permissions, or native application configurations.
-
-The Metro development server must remain running when
-using this development workflow. A standalone build is
-required to use the application independently of the
-development server.
 
 #### Troubleshooting
 
