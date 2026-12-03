@@ -19,11 +19,71 @@ from .detection_metrics import (
 
 from .guidance_metrics import compute_guidance_metrics
 
-# load prediction or ground-truth records
-def load_json(path):
-    with open(path, "r") as file:
+# load records from JSON or JSONL file
+def load_records(path):
+    path = Path(path)
+
+    with path.open("r", encoding="utf-8") as file:
+        if path.suffix.lower() == ".jsonl":
+            return [
+                json.loads(line)
+                for line in file
+                if line.strip()
+            ]
+
         return json.load(file)
 
+# normalize cue labels to match the evaluation format
+def normalize_cue(cue):
+    if cue is None:
+        return None
+
+    return cue.strip().lower().replace(" ", "_")
+
+
+# convert mobile application records to the evaluation format
+def normalize_record(record):
+    record = record.copy()
+
+    if record.get("cue") is not None:
+        record["cue"] = normalize_cue(record["cue"])
+
+    if record.get("cue_raw") is not None:
+        record["cue_raw"] = normalize_cue(record["cue_raw"])
+
+    if record.get("safe_cues") is not None:
+        record["safe_cues"] = [
+            normalize_cue(cue)
+            for cue in record["safe_cues"]
+        ]
+
+    if record.get("mask") is not None:
+        mask = np.asarray(record["mask"])
+
+        grid_size = record.get("grid_size")
+
+        if grid_size is not None:
+            mask = mask.reshape(grid_size, grid_size)
+
+        record["mask"] = mask.tolist()
+
+    if record.get("obstacles") is not None:
+        obstacles = []
+
+        for obj in record["obstacles"]:
+            obj = obj.copy()
+
+            if "box" in obj and "bbox" not in obj:
+                obj["bbox"] = obj["box"]
+
+            if "score" in obj and "confidence" not in obj:
+                obj["confidence"] = obj["score"]
+
+            obstacles.append(obj)
+
+        record["obstacles"] = obstacles
+
+    return record
 
 def frame_key(record):
     return (
@@ -54,8 +114,14 @@ def evaluate(predictions, ground_truth, output_dir):
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    prediction_index = index_frames(predictions)
-    truth_index = index_frames(ground_truth)
+    prediction_index = index_frames(
+        normalize_record(record)
+        for record in predictions
+    )
+    truth_index = index_frames(
+        normalize_record(record)
+        for record in ground_truth
+    )
 
     if not truth_index:
         raise ValueError("Ground truth cannot be empty")
@@ -89,16 +155,27 @@ def evaluate(predictions, ground_truth, output_dir):
             actual["mask"]
         )
         # depth
-        depth = compute_depth_metrics(
-            predicted["depth_m"],
-            actual["depth_m"]
-        )
-        all_predicted_depth.extend(
-            np.asarray(predicted["depth_m"]).ravel()
-        )
-        all_actual_depth.extend(
-            np.asarray(actual["depth_m"]).ravel()
-        )
+        depth = {
+            "mae": None,
+            "rmse": None,
+            "abs_rel": None,
+            "valid_coverage": None,
+        }
+
+        if (
+            predicted.get("depth_m") is not None
+            and actual.get("depth_m") is not None
+        ):
+            depth = compute_depth_metrics(
+                predicted["depth_m"],
+                actual["depth_m"]
+            )
+            all_predicted_depth.extend(
+                np.asarray(predicted["depth_m"]).ravel()
+            )
+            all_actual_depth.extend(
+                np.asarray(actual["depth_m"]).ravel()
+            )
         # obstacle detection
         detection = compute_detection_metrics(
             predicted["obstacles"],
@@ -135,7 +212,32 @@ def evaluate(predictions, ground_truth, output_dir):
                 predicted["cue"] == actual["cue"]
             ),
             "latency_ms": predicted.get("latency_ms"),
+            "yolo_latency_ms": predicted.get(
+                "model_ms", {}
+            ).get("yolo"),
+
+            "seg_latency_ms": predicted.get(
+                "model_ms", {}
+            ).get("seg"),
+
+            "depth_latency_ms": predicted.get(
+                "model_ms", {}
+            ).get("depth"),
+            "distance_source": predicted.get("distance_source"),
+            "raw_cue": predicted.get("cue_raw"),
         })
+        # summarize recorded inference latency
+        def summarize_latency(values):
+            values = values.dropna()
+
+            return {
+                "n_samples": len(values),
+                "mean_ms": float(values.mean()) if len(values) else None,
+                "median_ms": float(values.median()) if len(values) else None,
+                "p95_ms": float(values.quantile(0.95)) if len(values) else None,
+                "min_ms": float(values.min()) if len(values) else None,
+                "max_ms": float(values.max()) if len(values) else None,
+            }
         # evaluate each obstacle class independently
         classes = {
             obj["class"]
@@ -201,7 +303,11 @@ def evaluate(predictions, ground_truth, output_dir):
             "n_frames": len(group),
             **aggregate_detections(group),
             "mean_iou": group["iou"].mean(),
-            "mean_frame_depth_mae": group["depth_mae"].mean(),
+            "mean_frame_depth_mae": (
+                float(group["depth_mae"].dropna().mean())
+                if group["depth_mae"].notna().any()
+                else None
+            ),
             "guidance_accuracy": group["correct_cue"].mean(),
         })
     pd.DataFrame(condition_summary).to_csv(
@@ -215,9 +321,18 @@ def evaluate(predictions, ground_truth, output_dir):
         safe_cues=all_safe_cues
     )
     # overall depth evaluation
-    depth_summary = compute_depth_metrics(
-        all_predicted_depth,
-        all_actual_depth
+    depth_summary = (
+        compute_depth_metrics(
+            all_predicted_depth,
+            all_actual_depth
+        )
+        if all_predicted_depth
+        else {
+            "mae": None,
+            "rmse": None,
+            "abs_rel": None,
+            "valid_coverage": None,
+        }
     )
     # dataset-level segmentation IoU
     seg_tp = int(frames_df["seg_tp"].sum())
@@ -272,6 +387,18 @@ def evaluate(predictions, ground_truth, output_dir):
                 if len(latency) else None
             ),
         },
+        "total": summarize_latency(
+            frames_df["latency_ms"]
+        ),
+        "yolo": summarize_latency(
+            frames_df["yolo_latency_ms"]
+        ),
+        "segmentation": summarize_latency(
+            frames_df["seg_latency_ms"]
+        ),
+        "depth": summarize_latency(
+            frames_df["depth_latency_ms"]
+        ),
     }
 
     with open(
@@ -293,8 +420,8 @@ def main():
 
     args = parser.parse_args()
 
-    predictions = load_json(args.predictions)
-    ground_truth = load_json(args.ground_truth)
+    predictions = load_records(args.predictions)
+    ground_truth = load_records(args.ground_truth)
 
     summary = evaluate(
         predictions,
