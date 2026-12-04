@@ -19,7 +19,7 @@ export function yoloDetect(model: TensorflowModel, rgb: Float32Array, minScore =
     chw[HW + i] = rgb[i * 3 + 1];
     chw[2 * HW + i] = rgb[i * 3 + 2];
   }
-  const out = model.runSync([chw])[0] as Float32Array;
+  const out = new Float32Array(model.runSync([chw.buffer])[0]!);
 
   const boxes: Box[] = [];
   for (let i = 0; i < out.length / 6; i++) {
@@ -40,7 +40,7 @@ export function yoloDetect(model: TensorflowModel, rgb: Float32Array, minScore =
 }
 
 // ImageNet normalization, channels-last (for Depth Anything and SegFormer)
-function normalize(rgb: Float32Array): Float32Array {
+function normalize(rgb: Float32Array): Float32Array<ArrayBuffer> {
   const inp = new Float32Array(rgb.length);
   for (let i = 0; i < rgb.length; i++) {
     const c = i % 3;
@@ -51,7 +51,8 @@ function normalize(rgb: Float32Array): Float32Array {
 
 // Depth Anything (metric): returns a GRID x GRID depth grid in meters
 export function depthGrid(model: TensorflowModel, rgb: Float32Array): number[] {
-  const d = model.runSync([normalize(rgb)])[0] as Float32Array;
+  const inp = normalize(rgb);
+  const d = new Float32Array(model.runSync([inp.buffer])[0]!);
   const grid: number[] = [];
   for (let gy = 0; gy < GRID; gy++) {
     for (let gx = 0; gx < GRID; gx++) {
@@ -65,7 +66,8 @@ export function depthGrid(model: TensorflowModel, rgb: Float32Array): number[] {
 
 // SegFormer: returns a GRID x GRID grid of Cityscapes class IDs
 export function segGrid(model: TensorflowModel, rgb: Float32Array): number[] {
-  const logits = model.runSync([normalize(rgb)])[0] as Float32Array;
+  const inp = normalize(rgb);
+  const logits = new Float32Array(model.runSync([inp.buffer])[0]!);
   const grid: number[] = [];
   for (let gy = 0; gy < GRID; gy++) {
     for (let gx = 0; gx < GRID; gx++) {

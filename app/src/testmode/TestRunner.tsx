@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { Button, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTensorflowModel } from "react-native-fast-tflite";
+import { Platform } from "react-native";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 
@@ -16,15 +17,16 @@ import { analyzeScene, obstacleDistance } from "../guidance/scene";
 import { CueSmoother, decideCue } from "../guidance/cues";
 
 // Test mode can use depth even though live mode doesn't: speed doesn't matter here.
-const TEST_USE_DEPTH = false;
+const TEST_USE_DEPTH = true;
 const TEST_USE_SEGMENTATION = true;
 // Frames are assumed to be ~1 s apart (extracted at 1 fps) for the cue smoother's timing
 const FRAME_INTERVAL_MS = 1000;
 
 export default function TestRunner() {
-  const yoloM = useTensorflowModel(require("../../assets/models/yolo26n.tflite"));
-  const segM = useTensorflowModel(require("../../assets/models/segformer_float32.tflite"), "android-gpu");
-  //const depthM = useTensorflowModel(require("../../assets/models/depth_anything_280_float32.tflite"));
+  const yoloM = useTensorflowModel(require("../../assets/models/yolo26n.tflite"), []);
+  const segM = useTensorflowModel(require("../../assets/models/segformer_float32.tflite"), 
+                                  Platform.OS === "android" ? ["android-gpu"] : []);
+  const depthM = useTensorflowModel(require("../../assets/models/depth_anything_280_float32.tflite"), []);
 
   const [status, setStatus] = useState("Ready");
   const [running, setRunning] = useState(false);
@@ -32,8 +34,8 @@ export default function TestRunner() {
 
   const ready =
     yoloM.state === "loaded" &&
-    (!TEST_USE_SEGMENTATION || segM.state === "loaded") 
-    //(!TEST_USE_DEPTH || depthM.state === "loaded");
+    (!TEST_USE_SEGMENTATION || segM.state === "loaded") &&
+    (!TEST_USE_DEPTH || depthM.state === "loaded");
 
   async function run() {
     if (!ready || yoloM.state !== "loaded") return;
@@ -64,8 +66,9 @@ export default function TestRunner() {
         const t0 = Date.now();
 
         // ---- Models (same steps as live mode) ----
+        const yoloRgb = await loadRgb(uri, YOLO_INPUT);
         const tY = Date.now();
-        const boxes = yoloDetect(yoloM.model, await loadRgb(uri, YOLO_INPUT));
+        const boxes = yoloDetect(yoloM.model, yoloRgb);
         const yoloMs = Date.now() - tY;
 
         let seg: number[] | null = null;
@@ -79,7 +82,7 @@ export default function TestRunner() {
 
         let depth: number[] | null = null;
         let depthMs: number | null = null;
-        /*
+
         if (TEST_USE_DEPTH && depthM.state === "loaded") {
           const rgb = await loadRgb(uri, DEPTH_INPUT);
           const tD = Date.now();
@@ -87,7 +90,6 @@ export default function TestRunner() {
           depthMs = Date.now() - tD;
         
         }
-        */
 
         // ---- Guidance (same code as live mode) ----
         const tilt = (item.tiltDeg * Math.PI) / 180;
@@ -104,6 +106,7 @@ export default function TestRunner() {
           frame_id: item.frameId,
           // GRID x GRID, row-major. mask: 1 = walkable (road/sidewalk), 0 = not. depth_m: meters.
           grid_size: GRID,
+          seg_classes: seg,
           mask: seg ? seg.map((c) => (WALKABLE_CLASSES.includes(c) ? 1 : 0)) : null,
           depth_m: depth,
           obstacles: boxes.map((b) => ({
@@ -114,6 +117,15 @@ export default function TestRunner() {
           })),
           cue: stable,
           cue_raw: cueRaw,
+          walkability: scene.walk,
+          nearest_obstacle_m: {
+            left: Number.isFinite(scene.near.left)
+              ? scene.near.left : null,
+            center: Number.isFinite(scene.near.center)
+              ? scene.near.center : null,
+            right: Number.isFinite(scene.near.right)
+              ? scene.near.right : null,
+          },
           latency_ms: latency,
           model_ms: { yolo: yoloMs, seg: segMs, depth: depthMs },
           distance_source: depth ? "depth_anything" : "ground_plane",
@@ -144,7 +156,9 @@ export default function TestRunner() {
       <Text style={styles.title}>Test mode</Text>
       <Text>Test images: {TEST_ITEMS.length}</Text>
       <Text>
-        Models: yolo {yoloM.state}, seg {segM.state}, depth off
+        Models: yolo {yoloM.state},
+        seg {TEST_USE_SEGMENTATION ? segM.state : "off"},
+        depth {TEST_USE_DEPTH ? depthM.state : "off"}
       </Text>
       <View style={styles.space} />
       <Button title={running ? "Running…" : "Run test"} onPress={run} disabled={!ready || running} />

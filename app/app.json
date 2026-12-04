@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.jazminetr.walkthestreets"
+      "bundleIdentifier": "com.jazminetr.walkthestreets",
+      "infoPlist": {
+        "NSCameraUsageDescription": "WalkTheStreets uses your camera to detect obstacles and identify walkable paths."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,6 +21,9 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
       "predictiveBackGestureEnabled": false,
       "package": "com.jazminetr.walkthestreets"
     },
@@ -42,14 +48,17 @@
           "enableCoreMLDelegate": true
         }
       ],
+      "expo-sharing",
+      "expo-asset",
       [
-        "react-native-vision-camera",
+        "expo-build-properties",
         {
-          "cameraPermissionText": "WalkTheStreets uses the camera to detect obstacles and walkable paths."
+          "android": {
+            "minSdkVersion": 26
+          }
         }
       ],
-      "expo-sharing",
-      "expo-asset"
+      "./plugins/withLargeHeap"
     ],
     "experiments": {
       "typedRoutes": true,
